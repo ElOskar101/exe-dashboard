@@ -76,15 +76,23 @@ const resetDraftDependentSelections = (
   },
 })
 
-export const useExecutionWizard = (t: TFunction<'executions'>) => {
+export interface UseExecutionWizardOptions {
+  initialDraft?: ExecutionWizardDraft
+  initialStep?: number
+}
+
+export const useExecutionWizard = (
+  t: TFunction<'executions'>,
+  { initialDraft, initialStep = 0 }: UseExecutionWizardOptions = {},
+) => {
   const navigate = useNavigate()
   const { getPathWithExecutionTarget } = useExecutionTargetNavigation()
   const { token, user } = useContext(AuthContext)
   const { cccApiUrl } = useCccApiUrl()
   const env = getCccApiEnvironment(cccApiUrl)
   const createdBy = user?.fullName ?? ''
-  const [draft, setDraft] = useState<ExecutionWizardDraft>(() => createEmptyDraft())
-  const [currentStep, setCurrentStep] = useState(0)
+  const [draft, setDraft] = useState<ExecutionWizardDraft>(() => initialDraft ?? createEmptyDraft())
+  const [currentStep, setCurrentStep] = useState(initialStep)
   const [attemptedSteps, setAttemptedSteps] = useState<Record<number, boolean>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [botPasswordRequest, setBotPasswordRequest] = useState<BotPasswordRequestState>(() =>

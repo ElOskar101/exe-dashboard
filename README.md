@@ -12,6 +12,20 @@ The production app runtime does not require custom environment variables.
 The auth login URL and fixed CCC API URLs are defined in `src/app.config.ts`.
 Execution API URLs are still selected at runtime from the Playwright runtime catalog and persisted in the page URL.
 
+## Execution deep links
+
+`/create` preloads the execution wizard from query params, so an execution can be launched from a single link:
+
+```
+/create?key=<base64 token>&runtime=<id>&app=<name>&targetUrl=<api url>&client=<id>&clinic=<id>&project=<name>&bot=<id>&execution=<id>&workers=2&retries=1
+```
+
+- `key`: base64 auth token. It is saved, removed from the URL, and the page reloads on the same path and query.
+- `runtime`, `app`, `targetUrl`: execution target. Without them the dashboard asks for one.
+- `client`, `clinic`, `project`, `bot`, `execution`: IDs (project by name) resolved through the CCC API. Bot credentials are never read from the URL, the password is decrypted through the API.
+- `workers`, `retries`, `scheduledAt` (`YYYY-MM-DDTHH:mm`): optional configuration.
+- With every selection present the wizard opens on the review step, ready to submit. Otherwise it opens on the first step with what resolved.
+
 ## Docker
 
 Build and start the production-like container with Docker Compose:
