@@ -4,16 +4,16 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import { IconArrowLeft, IconArrowRight, IconSend2 } from '@tabler/icons-react'
-import { executionWizardSteps, useExecutionWizard } from '../hooks/use-execution-wizard'
+import { executionWizardSteps, useExecutionWizard, type UseExecutionWizardOptions } from '../hooks/use-execution-wizard'
 import { ConfigStep } from './config-step'
 import { ExecutionSubmitErrorAlert } from './execution-submit-error-alert'
 import { ExecutionWizardStepper } from './execution-wizard-stepper'
 import { GeneralStep } from './general-step'
 import { ReviewStep } from './review-step'
 
-export default function ExecutionWizard() {
+export default function ExecutionWizard({ initialDraft, initialStep }: UseExecutionWizardOptions) {
   const { t } = useTranslation('executions')
-  const wizard = useExecutionWizard(t)
+  const wizard = useExecutionWizard(t, { initialDraft, initialStep })
 
   return (
     <Card className="min-h-0 w-full flex-1">

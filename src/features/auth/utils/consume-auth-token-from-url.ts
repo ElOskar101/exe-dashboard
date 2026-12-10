@@ -1,13 +1,9 @@
 import { _base64Decode } from '@/utils/common'
-import { clearAuthToken, consumeStoredAuthReturnUrl, saveAuthToken } from '../lib/auth-session'
+import { clearAuthToken, clearStoredUser, consumeStoredAuthReturnUrl, saveAuthToken } from '../lib/auth-session'
 
-const getSafeReturnUrl = (storedReturnUrl: string | null) => {
-  if (!storedReturnUrl) {
-    return '/'
-  }
-
+const getSafeReturnUrl = (returnUrlCandidate: string | null, fallbackUrl: string) => {
   try {
-    const returnUrl = new URL(storedReturnUrl, window.location.origin)
+    const returnUrl = new URL(returnUrlCandidate ?? fallbackUrl, window.location.origin)
 
     if (returnUrl.origin !== window.location.origin) {
       return '/'
@@ -27,13 +23,20 @@ export const consumeAuthTokenFromUrl = () => {
     return false
   }
 
-  const returnUrl = getSafeReturnUrl(consumeStoredAuthReturnUrl())
-
   url.searchParams.delete('key')
+
+  // A deep link that carries its own token keeps its path and query after the reload.
+  // Otherwise the token came from the login redirect, so return to where the user was before logging in.
+  const currentUrl = `${url.pathname}${url.search}${url.hash}`
+  const isDeepLink = url.pathname !== '/' || url.search !== ''
+  const storedReturnUrl = consumeStoredAuthReturnUrl()
+  const returnUrl = getSafeReturnUrl(isDeepLink ? currentUrl : storedReturnUrl, currentUrl)
+
   window.history.replaceState({}, '', url.toString())
 
   try {
     saveAuthToken(_base64Decode(token))
+    clearStoredUser()
     window.location.replace(returnUrl)
     return true
   } catch {
