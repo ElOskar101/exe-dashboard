@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 /**
  * Query params that preload the execution wizard from the URL, for example:
- * `/create?client=<id>&clinic=<id>&project=<name>&bot=<id>&execution=<id>&workers=2&retries=1`
+ * `/create?client=<id>&clinic=<id>&project=<name>&bot=<id>&execution=<id>&workers=2&retries=1&execute=true`
  * Authentication is separate: `key=<base64 token>` is consumed by the auth feature on startup.
  */
 export const EXECUTION_PREFILL_SEARCH_PARAMS = {
@@ -14,12 +14,20 @@ export const EXECUTION_PREFILL_SEARCH_PARAMS = {
   workers: 'workers',
   retries: 'retries',
   scheduledAt: 'scheduledAt',
+  execute: 'execute',
 } as const
 
 const optionalTrimmedParam = z
   .string()
   .trim()
   .transform((value) => value || undefined)
+  .optional()
+
+const optionalBooleanParam = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .transform((value) => (value === '' ? undefined : value === 'true'))
   .optional()
 
 const executionWizardPrefillParamsSchema = z.object({
@@ -31,6 +39,7 @@ const executionWizardPrefillParamsSchema = z.object({
   workers: optionalTrimmedParam,
   retries: optionalTrimmedParam,
   scheduledAt: optionalTrimmedParam,
+  execute: optionalBooleanParam,
 })
 
 export type ExecutionWizardPrefillParams = z.infer<typeof executionWizardPrefillParamsSchema>

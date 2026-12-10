@@ -460,6 +460,7 @@
   },
   "prefill": {
     "loadingDescription": "Preparing the wizard with the data from the link.",
+    "submittingDescription": "Launching execution with the data from the link.",
     "errorTitle": "The link data could not be loaded",
     "errorDescription": "{{message}} The wizard was opened empty so you can complete it manually."
   }

@@ -4,8 +4,10 @@ import {
   decryptClinicBotPassword,
   getCCCExecution,
   getClinicBots,
+  getClinicCarriersConfig,
   getClinicExecutionDays,
   getCustomerById,
+  type ClinicCarriersConfigData,
 } from '../services/ccc.service'
 import { getSelectableClinicBots } from './execution-clinic-bots'
 import {
@@ -23,6 +25,8 @@ export interface ExecutionWizardPrefill {
   draft: ExecutionWizardDraft
   /** Review step when the URL carries every selection, otherwise the first step. */
   initialStep: number
+  autoExecute: boolean
+  clinicConfigData?: ClinicCarriersConfigData
 }
 
 export class ExecutionWizardPrefillError extends Error {
@@ -33,6 +37,8 @@ export class ExecutionWizardPrefillError extends Error {
 }
 
 const PREFILL_ERRORS = {
+  executeNeedsAllSelections:
+    'The "execute" param needs the "client", "clinic", "project", "bot", and "execution" params.',
   clinicNeedsClient: 'The "clinic" param needs the "client" param.',
   botNeedsProjectAndClinic: 'The "bot" param needs the "project" and "clinic" params.',
   executionNeedsClinic: 'The "execution" param needs the "clinic" param.',
@@ -43,7 +49,18 @@ const PREFILL_ERRORS = {
   executionNotFound: (execution: string) => `Execution day "${execution}" was not found for the selected clinic.`,
 } as const
 
-const assertConsistentPrefillParams = ({ client, clinic, project, bot, execution }: ExecutionWizardPrefillParams) => {
+const assertConsistentPrefillParams = ({
+  client,
+  clinic,
+  project,
+  bot,
+  execution,
+  execute,
+}: ExecutionWizardPrefillParams) => {
+  if (execute && !(client && clinic && project && bot && execution)) {
+    throw new ExecutionWizardPrefillError(PREFILL_ERRORS.executeNeedsAllSelections)
+  }
+
   if (clinic && !client) {
     throw new ExecutionWizardPrefillError(PREFILL_ERRORS.clinicNeedsClient)
   }
@@ -67,15 +84,17 @@ export const resolveExecutionWizardPrefill = async (
 ): Promise<ExecutionWizardPrefill> => {
   assertConsistentPrefillParams(params)
 
-  const { client, clinic, project, bot, execution } = params
+  const { client, clinic, project, bot, execution, execute } = params
   const draft = createEmptyDraft()
 
-  const [customerResponse, projectsResponse, clinicBotsResponse, executionDaysResponse] = await Promise.all([
-    client ? getCustomerById(client) : null,
-    project ? getPlaywrightProjects() : null,
-    bot && clinic ? getClinicBots(clinic) : null,
-    execution && clinic ? getClinicExecutionDays(clinic) : null,
-  ])
+  const [customerResponse, projectsResponse, clinicBotsResponse, executionDaysResponse, clinicConfigResponse] =
+    await Promise.all([
+      client ? getCustomerById(client) : null,
+      project ? getPlaywrightProjects() : null,
+      bot && clinic ? getClinicBots(clinic) : null,
+      execution && clinic ? getClinicExecutionDays(clinic) : null,
+      execute && clinic ? getClinicCarriersConfig(clinic) : null,
+    ])
 
   if (customerResponse) {
     draft.context.client = customerResponse.data._id
@@ -157,5 +176,7 @@ export const resolveExecutionWizardPrefill = async (
   return {
     draft,
     initialStep: hasEverySelection ? EXECUTION_WIZARD_REVIEW_STEP_INDEX : 0,
+    autoExecute: Boolean(execute),
+    ...(clinicConfigResponse ? { clinicConfigData: clinicConfigResponse.data } : {}),
   }
 }

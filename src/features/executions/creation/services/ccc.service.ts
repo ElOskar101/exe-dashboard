@@ -6,7 +6,7 @@ import type {
   PatientFileNames,
 } from '../../shared/model/execution-create-payload'
 
-interface ClinicCarriersConfigData extends ExecutionMetadata {
+export interface ClinicCarriersConfigData extends ExecutionMetadata {
   formConfigs?: ExecutionMetadata
 }
 
